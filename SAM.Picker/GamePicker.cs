@@ -90,7 +90,12 @@ namespace SAM.Picker
                 return;
             }
 
-            game.Name = this._SteamClient.SteamApps001.GetAppData(game.Id, "name");
+            game.OriginalName = this._SteamClient.SteamApps001.GetAppData(game.Id, "name");
+            game.Name = this._SteamClient.SteamApps001.GetLocalizedAppName(game.Id);
+            if (this._ListWorker.IsBusy == false)
+            {
+                this.RefreshGames();
+            }
 
             this.AddGameToLogoQueue(game);
             this.DownloadNextLogo();
@@ -98,7 +103,7 @@ namespace SAM.Picker
 
         private void DoDownloadList(object sender, DoWorkEventArgs e)
         {
-            this._PickerStatusLabel.Text = "Downloading game list...";
+            this._PickerStatusLabel.Text = "正在下载游戏列表…";
 
             byte[] bytes;
             using (WebClient downloader = new())
@@ -123,7 +128,7 @@ namespace SAM.Picker
                 }
             }
 
-            this._PickerStatusLabel.Text = "Checking game ownership...";
+            this._PickerStatusLabel.Text = "正在检查已拥有的游戏…";
             foreach (var kv in pairs)
             {
                 this.AddGame(kv.Key, kv.Value);
@@ -135,7 +140,7 @@ namespace SAM.Picker
             if (e.Error != null || e.Cancelled == true)
             {
                 this.AddDefaultGames();
-                MessageBox.Show(e.Error.ToString(), "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(e.Error.ToString(), "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
 
             this.RefreshGames();
@@ -158,7 +163,8 @@ namespace SAM.Picker
             foreach (var info in this._Games.Values.OrderBy(gi => gi.Name))
             {
                 if (nameSearch != null &&
-                    info.Name.IndexOf(nameSearch, StringComparison.OrdinalIgnoreCase) < 0)
+                    info.Name.IndexOf(nameSearch, StringComparison.OrdinalIgnoreCase) < 0 &&
+                    (info.OriginalName ?? "").IndexOf(nameSearch, StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     continue;
                 }
@@ -181,7 +187,7 @@ namespace SAM.Picker
 
             this._GameListView.VirtualListSize = this._FilteredGames.Count;
             this._PickerStatusLabel.Text =
-                $"Displaying {this._GameListView.Items.Count} games. Total {this._Games.Count} games.";
+                $"当前显示 {this._GameListView.Items.Count} 款游戏，共 {this._Games.Count} 款。";
 
             if (this._GameListView.Items.Count > 0)
             {
@@ -328,7 +334,7 @@ namespace SAM.Picker
                     break;
                 }
 
-                this._DownloadStatusLabel.Text = $"Downloading {1 + this._LogoQueue.Count} game icons...";
+                this._DownloadStatusLabel.Text = $"正在下载游戏图标，剩余 {1 + this._LogoQueue.Count} 个…";
                 this._DownloadStatusLabel.Visible = true;
 
                 this._LogoWorker.RunWorkerAsync(info);
@@ -339,17 +345,9 @@ namespace SAM.Picker
         {
             string candidate;
 
-            var currentLanguage = this._SteamClient.SteamApps008.GetCurrentGameLanguage();
-
-            candidate = this._SteamClient.SteamApps001.GetAppData(id, _($"small_capsule/{currentLanguage}"));
-            if (string.IsNullOrEmpty(candidate) == false)
+            foreach (var language in new[] { "schinese", "tchinese", "english" })
             {
-                return _($"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{id}/{candidate}");
-            }
-
-            if (currentLanguage != "english")
-            {
-                candidate = this._SteamClient.SteamApps001.GetAppData(id, "small_capsule/english");
+                candidate = this._SteamClient.SteamApps001.GetAppData(id, _($"small_capsule/{language}"));
                 if (string.IsNullOrEmpty(candidate) == false)
                 {
                     return _($"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{id}/{candidate}");
@@ -412,7 +410,8 @@ namespace SAM.Picker
             }
 
             GameInfo info = new(id, type);
-            info.Name = this._SteamClient.SteamApps001.GetAppData(info.Id, "name");
+            info.OriginalName = this._SteamClient.SteamApps001.GetAppData(info.Id, "name");
+            info.Name = this._SteamClient.SteamApps001.GetLocalizedAppName(info.Id);
             this._Games.Add(id, info);
         }
 
@@ -458,8 +457,8 @@ namespace SAM.Picker
             {
                 MessageBox.Show(
                     this,
-                    "Failed to start SAM.Game.exe.",
-                    "Error",
+                    "无法启动 SAM.Game.exe。",
+                    "错误",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
             }
@@ -479,8 +478,8 @@ namespace SAM.Picker
             {
                 MessageBox.Show(
                     this,
-                    "Please enter a valid game ID.",
-                    "Error",
+                    "请输入有效的游戏 App ID。",
+                    "错误",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
@@ -488,7 +487,7 @@ namespace SAM.Picker
 
             if (this.OwnsGame(id) == false)
             {
-                MessageBox.Show(this, "You don't own that game.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "当前账号未拥有此游戏。", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 

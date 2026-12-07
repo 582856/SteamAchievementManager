@@ -28,6 +28,20 @@ namespace SAM.API.Wrappers
 {
     public class SteamApps001 : NativeWrapper<ISteamApps001>
     {
+        public string GetLocalizedAppName(uint appId)
+        {
+            foreach (var key in new[] { "name_localized/schinese", "name_localized/tchinese", "name" })
+            {
+                var name = this.GetAppData(appId, key);
+                if (string.IsNullOrWhiteSpace(name) == false)
+                {
+                    return name;
+                }
+            }
+
+            return null;
+        }
+
         #region GetAppData
         [UnmanagedFunctionPointer(CallingConvention.ThisCall)]
         private delegate int NativeGetAppData(

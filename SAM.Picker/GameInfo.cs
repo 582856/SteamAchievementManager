@@ -30,13 +30,14 @@ namespace SAM.Picker
         private string _Name;
 
         public uint Id;
+        public string OriginalName;
         public string Type;
         public int ImageIndex;
 
         public string Name
         {
             get => this._Name;
-            set => this._Name = value ?? "App " + this.Id.ToString(CultureInfo.InvariantCulture);
+            set => this._Name = string.IsNullOrWhiteSpace(value) ? "应用 " + this.Id.ToString(CultureInfo.InvariantCulture) : value;
         }
 
         public string ImageUrl;

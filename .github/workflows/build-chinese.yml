@@ -1,0 +1,39 @@
+name: Build Chinese edition
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: microsoft/setup-msbuild@v2
+      - name: Build and test
+        shell: pwsh
+        run: |
+          msbuild SAM.sln /restore /p:Configuration=Release /p:Platform=x86 /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          msbuild tests/LocalizationSmoke.csproj /restore /p:Configuration=Release /p:Platform=x86 /verbosity:minimal
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./tests/bin/x86/Release/net48/LocalizationSmoke.exe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path package | Out-Null
+          Copy-Item upload/*.exe, upload/*.dll, upload/*.config, LICENSE.txt, README.md package/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SteamAchievementManager-zh-CN
+          path: package/
+          if-no-files-found: error

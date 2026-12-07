@@ -63,17 +63,17 @@ namespace SAM.Game
 
             this._StatisticsDataGridView.AutoGenerateColumns = false;
 
-            this._StatisticsDataGridView.Columns.Add("name", "Name");
+            this._StatisticsDataGridView.Columns.Add("name", "名称");
             this._StatisticsDataGridView.Columns[0].ReadOnly = true;
             this._StatisticsDataGridView.Columns[0].Width = 200;
             this._StatisticsDataGridView.Columns[0].DataPropertyName = "DisplayName";
 
-            this._StatisticsDataGridView.Columns.Add("value", "Value");
+            this._StatisticsDataGridView.Columns.Add("value", "数值");
             this._StatisticsDataGridView.Columns[1].ReadOnly = this._EnableStatsEditingCheckBox.Checked == false;
             this._StatisticsDataGridView.Columns[1].Width = 90;
             this._StatisticsDataGridView.Columns[1].DataPropertyName = "Value";
 
-            this._StatisticsDataGridView.Columns.Add("extra", "Extra");
+            this._StatisticsDataGridView.Columns.Add("extra", "附加信息");
             this._StatisticsDataGridView.Columns[2].ReadOnly = true;
             this._StatisticsDataGridView.Columns[2].Width = 200;
             this._StatisticsDataGridView.Columns[2].DataPropertyName = "Extra";
@@ -88,7 +88,7 @@ namespace SAM.Game
 
             this._IconDownloader.DownloadDataCompleted += this.OnIconDownload;
 
-            string name = this._SteamClient.SteamApps001.GetAppData((uint)this._GameId, "name");
+            string name = this._SteamClient.SteamApps001.GetLocalizedAppName((uint)this._GameId);
             if (name != null)
             {
                 base.Text += " | " + name;
@@ -159,7 +159,7 @@ namespace SAM.Game
                 return;
             }
 
-            this._DownloadStatusLabel.Text = $"Downloading {this._IconQueue.Count} icons...";
+            this._DownloadStatusLabel.Text = $"正在下载图标，剩余 {this._IconQueue.Count} 个…";
             this._DownloadStatusLabel.Visible = true;
 
             var info = this._IconQueue[0];
@@ -173,29 +173,23 @@ namespace SAM.Game
 
         private static string TranslateError(int id) => id switch
         {
-            2 => "generic error -- this usually means you don't own the game",
+            2 => "常规错误，通常表示当前账号未拥有此游戏",
             _ => _($"{id}"),
         };
 
-        private static string GetLocalizedString(KeyValue kv, string language, string defaultValue)
+        private static string GetLocalizedString(KeyValue kv, string defaultValue)
         {
-            var name = kv[language].AsString("");
-            if (string.IsNullOrEmpty(name) == false)
+            foreach (var language in new[] { "schinese", "tchinese", "english" })
             {
-                return name;
-            }
-
-            if (language != "english")
-            {
-                name = kv["english"].AsString("");
-                if (string.IsNullOrEmpty(name) == false)
+                var localized = kv[language].AsString("");
+                if (string.IsNullOrWhiteSpace(localized) == false && localized.StartsWith("#", StringComparison.Ordinal) == false)
                 {
-                    return name;
+                    return localized;
                 }
             }
 
-            name = kv.AsString("");
-            if (string.IsNullOrEmpty(name) == false)
+            var name = kv.AsString("");
+            if (string.IsNullOrWhiteSpace(name) == false && name.StartsWith("#", StringComparison.Ordinal) == false)
             {
                 return name;
             }
@@ -226,8 +220,6 @@ namespace SAM.Game
             {
                 return false;
             }
-
-            var currentLanguage = this._SteamClient.SteamApps008.GetCurrentGameLanguage();
 
             this._AchievementDefinitions.Clear();
             this._StatDefinitions.Clear();
@@ -281,7 +273,7 @@ namespace SAM.Game
                     case APITypes.UserStatType.Integer:
                     {
                         var id = stat["name"].AsString("");
-                        string name = GetLocalizedString(stat["display"]["name"], currentLanguage, id);
+                        string name = GetLocalizedString(stat["display"]["name"], id);
 
                         this._StatDefinitions.Add(new Stats.IntegerStatDefinition()
                         {
@@ -302,7 +294,7 @@ namespace SAM.Game
                     case APITypes.UserStatType.AverageRate:
                     {
                         var id = stat["name"].AsString("");
-                        string name = GetLocalizedString(stat["display"]["name"], currentLanguage, id);
+                        string name = GetLocalizedString(stat["display"]["name"], id);
 
                         this._StatDefinitions.Add(new Stats.FloatStatDefinition()
                         {
@@ -334,8 +326,8 @@ namespace SAM.Game
                                 foreach (var bit in bits.Children)
                                 {
                                     string id = bit["name"].AsString("");
-                                    string name = GetLocalizedString(bit["display"]["name"], currentLanguage, id);
-                                    string desc = GetLocalizedString(bit["display"]["desc"], currentLanguage, "");
+                                    string name = GetLocalizedString(bit["display"]["name"], id);
+                                    string desc = GetLocalizedString(bit["display"]["desc"], "");
 
                                     this._AchievementDefinitions.Add(new()
                                     {
@@ -356,7 +348,7 @@ namespace SAM.Game
 
                     default:
                     {
-                        throw new InvalidOperationException("invalid stat type");
+                        throw new InvalidOperationException("无效的统计数据类型");
                     }
                 }
             }
@@ -368,14 +360,14 @@ namespace SAM.Game
         {
             if (param.Result != 1)
             {
-                this._GameStatusLabel.Text = $"Error while retrieving stats: {TranslateError(param.Result)}";
+                this._GameStatusLabel.Text = $"读取统计数据失败：{TranslateError(param.Result)}";
                 this.EnableInput();
                 return;
             }
 
             if (this.LoadUserGameStatsSchema() == false)
             {
-                this._GameStatusLabel.Text = "Failed to load schema.";
+                this._GameStatusLabel.Text = "无法加载成就和统计数据定义。";
                 this.EnableInput();
                 return;
             }
@@ -386,11 +378,11 @@ namespace SAM.Game
             }
             catch (Exception e)
             {
-                this._GameStatusLabel.Text = "Error when handling achievements retrieval.";
+                this._GameStatusLabel.Text = "处理成就数据时出错。";
                 this.EnableInput();
                 MessageBox.Show(
-                    "Error when handling achievements retrieval:\n" + e,
-                    "Error",
+                    "处理成就数据时出错：\n" + e,
+                    "错误",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
@@ -402,17 +394,17 @@ namespace SAM.Game
             }
             catch (Exception e)
             {
-                this._GameStatusLabel.Text = "Error when handling stats retrieval.";
+                this._GameStatusLabel.Text = "处理统计数据时出错。";
                 this.EnableInput();
                 MessageBox.Show(
-                    "Error when handling stats retrieval:\n" + e,
-                    "Error",
+                    "处理统计数据时出错：\n" + e,
+                    "错误",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
             }
 
-            this._GameStatusLabel.Text = $"Retrieved {this._AchievementListView.Items.Count} achievements and {this._StatisticsDataGridView.Rows.Count} statistics.";
+            this._GameStatusLabel.Text = $"已读取 {this._AchievementListView.Items.Count} 项成就和 {this._StatisticsDataGridView.Rows.Count} 项统计数据。";
             this.EnableInput();
         }
 
@@ -428,11 +420,11 @@ namespace SAM.Game
             var callHandle = this._SteamClient.SteamUserStats.RequestUserStats(steamId);
             if (callHandle == API.CallHandle.Invalid)
             {
-                MessageBox.Show(this, "Failed.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "操作失败。", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
-            this._GameStatusLabel.Text = "Retrieving stat information...";
+            this._GameStatusLabel.Text = "正在读取成就和统计数据…";
             this.DisableInput();
         }
 
@@ -633,8 +625,8 @@ namespace SAM.Game
                 {
                     MessageBox.Show(
                         this,
-                        $"An error occurred while setting the state for {info.Id}, aborting store.",
-                        "Error",
+                        $"设置成就 {info.Id} 的状态失败，已停止保存。",
+                        "错误",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return -1;
@@ -667,8 +659,8 @@ namespace SAM.Game
                     {
                         MessageBox.Show(
                             this,
-                            $"An error occurred while setting the value for {stat.Id}, aborting store.",
-                            "Error",
+                            $"设置统计项 {stat.Id} 的数值失败，已停止保存。",
+                            "错误",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                         return -1;
@@ -682,8 +674,8 @@ namespace SAM.Game
                     {
                         MessageBox.Show(
                             this,
-                            $"An error occurred while setting the value for {stat.Id}, aborting store.",
-                            "Error",
+                            $"设置统计项 {stat.Id} 的数值失败，已停止保存。",
+                            "错误",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                         return -1;
@@ -691,7 +683,7 @@ namespace SAM.Game
                 }
                 else
                 {
-                    throw new InvalidOperationException("unsupported stat type");
+                    throw new InvalidOperationException("不支持的统计数据类型");
                 }
             }
 
@@ -752,8 +744,8 @@ namespace SAM.Game
             {
                 MessageBox.Show(
                     this,
-                    "An error occurred while storing, aborting.",
-                    "Error",
+                    "保存时出错，操作已终止。",
+                    "错误",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return false;
@@ -786,8 +778,8 @@ namespace SAM.Game
 
             MessageBox.Show(
                 this,
-                $"Stored {achievements} achievements and {stats} statistics.",
-                "Information",
+                $"已保存 {achievements} 项成就和 {stats} 项统计数据。",
+                "提示",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
             this.RefreshStats();
@@ -805,13 +797,13 @@ namespace SAM.Game
             {
                 e.ThrowException = false;
                 e.Cancel = true;
-                view.Rows[e.RowIndex].ErrorText = "Stat is protected! -- you can't modify it";
+                view.Rows[e.RowIndex].ErrorText = "此统计项受保护，无法修改。";
             }
             else
             {
                 e.ThrowException = false;
                 e.Cancel = true;
-                view.Rows[e.RowIndex].ErrorText = "Invalid value";
+                view.Rows[e.RowIndex].ErrorText = "数值无效";
             }
         }
 
@@ -829,8 +821,8 @@ namespace SAM.Game
         private void OnResetAllStats(object sender, EventArgs e)
         {
             if (MessageBox.Show(
-                "Are you absolutely sure you want to reset stats?",
-                "Warning",
+                "确定要重置此游戏的全部统计数据吗？",
+                "警告",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning) == DialogResult.No)
             {
@@ -838,14 +830,14 @@ namespace SAM.Game
             }
 
             bool achievementsToo = DialogResult.Yes == MessageBox.Show(
-                "Do you want to reset achievements too?",
-                "Question",
+                "是否同时重置此游戏的全部成就？",
+                "确认",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);
 
             if (MessageBox.Show(
-                "Really really sure?",
-                "Warning",
+                "请再次确认：立即执行重置？",
+                "警告",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Error) == DialogResult.No)
             {
@@ -854,7 +846,7 @@ namespace SAM.Game
 
             if (this._SteamClient.SteamUserStats.ResetAllStats(achievementsToo) == false)
             {
-                MessageBox.Show(this, "Failed.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, "操作失败。", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
@@ -882,8 +874,8 @@ namespace SAM.Game
             {
                 MessageBox.Show(
                     this,
-                    "Sorry, but this is a protected achievement and cannot be managed with Steam Achievement Manager.",
-                    "Error",
+                    "此成就受保护，无法使用 Steam 成就管理器修改。",
+                    "错误",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 e.NewValue = e.CurrentValue;

@@ -93,7 +93,7 @@
             this._PickerToolStrip.Name = "_PickerToolStrip";
             this._PickerToolStrip.Size = new System.Drawing.Size(742, 25);
             this._PickerToolStrip.TabIndex = 1;
-            this._PickerToolStrip.Text = "toolStrip1";
+            this._PickerToolStrip.Text = "游戏工具栏";
             //
             // _RefreshGamesButton
             //
@@ -101,14 +101,15 @@
             this._RefreshGamesButton.ImageTransparentColor = System.Drawing.Color.Magenta;
             this._RefreshGamesButton.Name = "_RefreshGamesButton";
             this._RefreshGamesButton.Size = new System.Drawing.Size(105, 22);
-            this._RefreshGamesButton.Text = "Refresh Games";
+            this._RefreshGamesButton.Text = "刷新游戏";
             this._RefreshGamesButton.Click += new System.EventHandler(this.OnRefresh);
             //
             // _AddGameTextBox
             //
-            this._AddGameTextBox.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this._AddGameTextBox.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F);
             this._AddGameTextBox.Name = "_AddGameTextBox";
             this._AddGameTextBox.Size = new System.Drawing.Size(100, 25);
+            this._AddGameTextBox.ToolTipText = "输入 Steam 游戏的 App ID";
             //
             // _AddGameButton
             //
@@ -116,20 +117,21 @@
             this._AddGameButton.ImageTransparentColor = System.Drawing.Color.Magenta;
             this._AddGameButton.Name = "_AddGameButton";
             this._AddGameButton.Size = new System.Drawing.Size(83, 22);
-            this._AddGameButton.Text = "Add Game";
+            this._AddGameButton.Text = "添加游戏";
             this._AddGameButton.Click += new System.EventHandler(this.OnAddGame);
             //
             // _FindGamesLabel
             //
             this._FindGamesLabel.Name = "_FindGamesLabel";
             this._FindGamesLabel.Size = new System.Drawing.Size(33, 22);
-            this._FindGamesLabel.Text = "Filter";
+            this._FindGamesLabel.Text = "搜索";
             //
             // _SearchGameTextBox
             //
-            this._SearchGameTextBox.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this._SearchGameTextBox.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F);
             this._SearchGameTextBox.Name = "_SearchGameTextBox";
             this._SearchGameTextBox.Size = new System.Drawing.Size(100, 25);
+            this._SearchGameTextBox.ToolTipText = "输入中文或原文游戏名称进行搜索";
             this._SearchGameTextBox.KeyUp += new System.Windows.Forms.KeyEventHandler(this.OnFilterUpdate);
             //
             // _FilterDropDownButton
@@ -144,7 +146,7 @@
             this._FilterDropDownButton.ImageTransparentColor = System.Drawing.Color.Magenta;
             this._FilterDropDownButton.Name = "_FilterDropDownButton";
             this._FilterDropDownButton.Size = new System.Drawing.Size(29, 22);
-            this._FilterDropDownButton.Text = "Game filtering";
+            this._FilterDropDownButton.Text = "游戏筛选";
             //
             // _FilterGamesMenuItem
             //
@@ -153,7 +155,7 @@
             this._FilterGamesMenuItem.CheckState = System.Windows.Forms.CheckState.Checked;
             this._FilterGamesMenuItem.Name = "_FilterGamesMenuItem";
             this._FilterGamesMenuItem.Size = new System.Drawing.Size(180, 22);
-            this._FilterGamesMenuItem.Text = "Show &games";
+            this._FilterGamesMenuItem.Text = "显示游戏(&G)";
             this._FilterGamesMenuItem.CheckedChanged += new System.EventHandler(this.OnFilterUpdate);
             //
             // _FilterDemosMenuItem
@@ -161,7 +163,7 @@
             this._FilterDemosMenuItem.CheckOnClick = true;
             this._FilterDemosMenuItem.Name = "_FilterDemosMenuItem";
             this._FilterDemosMenuItem.Size = new System.Drawing.Size(180, 22);
-            this._FilterDemosMenuItem.Text = "Show &demos";
+            this._FilterDemosMenuItem.Text = "显示试玩版(&D)";
             this._FilterDemosMenuItem.CheckedChanged += new System.EventHandler(this.OnFilterUpdate);
             //
             // _FilterModsMenuItem
@@ -169,7 +171,7 @@
             this._FilterModsMenuItem.CheckOnClick = true;
             this._FilterModsMenuItem.Name = "_FilterModsMenuItem";
             this._FilterModsMenuItem.Size = new System.Drawing.Size(180, 22);
-            this._FilterModsMenuItem.Text = "Show &mods";
+            this._FilterModsMenuItem.Text = "显示模组(&M)";
             this._FilterModsMenuItem.CheckedChanged += new System.EventHandler(this.OnFilterUpdate);
             //
             // _FilterJunkMenuItem
@@ -177,7 +179,7 @@
             this._FilterJunkMenuItem.CheckOnClick = true;
             this._FilterJunkMenuItem.Name = "_FilterJunkMenuItem";
             this._FilterJunkMenuItem.Size = new System.Drawing.Size(180, 22);
-            this._FilterJunkMenuItem.Text = "Show &junk";
+            this._FilterJunkMenuItem.Text = "显示其他项目(&J)";
             this._FilterJunkMenuItem.CheckedChanged += new System.EventHandler(this.OnFilterUpdate);
             //
             // _GameListView
@@ -212,7 +214,7 @@
             this._PickerStatusStrip.Name = "_PickerStatusStrip";
             this._PickerStatusStrip.Size = new System.Drawing.Size(742, 22);
             this._PickerStatusStrip.TabIndex = 2;
-            this._PickerStatusStrip.Text = "statusStrip";
+            this._PickerStatusStrip.Text = "状态栏";
             //
             // _PickerStatusLabel
             //
@@ -226,7 +228,7 @@
             this._DownloadStatusLabel.Image = global::SAM.Picker.Resources.Download;
             this._DownloadStatusLabel.Name = "_DownloadStatusLabel";
             this._DownloadStatusLabel.Size = new System.Drawing.Size(111, 17);
-            this._DownloadStatusLabel.Text = "Download status";
+            this._DownloadStatusLabel.Text = "下载状态";
             this._DownloadStatusLabel.Visible = false;
             //
             // _LogoWorker
@@ -246,12 +248,13 @@
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.ClientSize = new System.Drawing.Size(742, 292);
+            this.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F);
             this.Controls.Add(this._GameListView);
             this.Controls.Add(this._PickerStatusStrip);
             this.Controls.Add(this._PickerToolStrip);
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "GamePicker";
-            this.Text = "Steam Achievement Manager 7.0 | Pick a game... Any game...";
+            this.Text = "Steam 成就管理器 7.0 中文版 | 选择游戏";
             this._PickerToolStrip.ResumeLayout(false);
             this._PickerToolStrip.PerformLayout();
             this._PickerStatusStrip.ResumeLayout(false);

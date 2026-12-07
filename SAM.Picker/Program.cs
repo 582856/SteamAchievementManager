@@ -30,11 +30,14 @@ namespace SAM.Picker
         [STAThread]
         private static void Main()
         {
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = new System.Globalization.CultureInfo("zh-CN");
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new System.Globalization.CultureInfo("zh-CN");
+
             if (API.Steam.GetInstallPath() == Application.StartupPath)
             {
                 MessageBox.Show(
-                    "This tool declines to being run from the Steam directory.",
-                    "Error",
+                    "请将本工具放在 Steam 安装目录以外的位置运行。",
+                    "错误",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
@@ -51,17 +54,17 @@ namespace SAM.Picker
                     if (string.IsNullOrEmpty(e.Message) == false)
                     {
                         MessageBox.Show(
-                            "Steam is not running. Please start Steam then run this tool again.\n\n" +
+                            "无法连接 Steam，请先启动并登录 Steam，再运行本工具。\n\n" +
                             "(" + e.Message + ")",
-                            "Error",
+                            "错误",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                     }
                     else
                     {
                         MessageBox.Show(
-                            "Steam is not running. Please start Steam then run this tool again.",
-                            "Error",
+                            "无法连接 Steam，请先启动并登录 Steam，再运行本工具。",
+                            "错误",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                     }
@@ -70,8 +73,8 @@ namespace SAM.Picker
                 catch (DllNotFoundException)
                 {
                     MessageBox.Show(
-                        "You've caused an exceptional error!",
-                        "Error",
+                        "无法加载 Steam 客户端组件，请检查 Steam 是否已正确安装。",
+                        "错误",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return;

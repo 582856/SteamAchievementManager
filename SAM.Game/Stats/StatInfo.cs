@@ -39,7 +39,15 @@ namespace SAM.Game.Stats
                 flags |= this.IsIncrementOnly == false ? 0 : StatFlags.IncrementOnly;
                 flags |= ((this.Permission & 2) != 0) == false ? 0 : StatFlags.Protected;
                 flags |= ((this.Permission & ~2) != 0) == false ? 0 : StatFlags.UnknownPermission;
-                return flags.ToString();
+                if (flags == StatFlags.None)
+                {
+                    return "无";
+                }
+
+                return flags.ToString()
+                    .Replace("IncrementOnly", "只能增加")
+                    .Replace("UnknownPermission", "未知权限")
+                    .Replace("Protected", "受保护");
             }
         }
     }

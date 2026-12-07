@@ -31,6 +31,9 @@ namespace SAM.Game
         [STAThread]
         public static void Main(string[] args)
         {
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = new System.Globalization.CultureInfo("zh-CN");
+            System.Globalization.CultureInfo.DefaultThreadCurrentUICulture = new System.Globalization.CultureInfo("zh-CN");
+
             long appId;
 
             if (args.Length == 0)
@@ -42,8 +45,8 @@ namespace SAM.Game
             if (long.TryParse(args[0], out appId) == false)
             {
                 MessageBox.Show(
-                    "Could not parse application ID from command line argument.",
-                    "Error",
+                    "无法从命令行参数读取有效的游戏 App ID。",
+                    "错误",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
@@ -52,8 +55,8 @@ namespace SAM.Game
             if (API.Steam.GetInstallPath() == Application.StartupPath)
             {
                 MessageBox.Show(
-                    "This tool declines to being run from the Steam directory.",
-                    "Error",
+                    "请将本工具放在 Steam 安装目录以外的位置运行。",
+                    "错误",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Error);
                 return;
@@ -70,28 +73,28 @@ namespace SAM.Game
                     if (e.Failure == API.ClientInitializeFailure.ConnectToGlobalUser)
                     {
                         MessageBox.Show(
-                            "Steam is not running. Please start Steam then run this tool again.\n\n" +
-                            "If you have the game through Family Share, the game may be locked due to\n" +
-                            "the Family Share account actively playing a game.\n\n" +
+                            "无法连接 Steam，请先启动并登录 Steam，再运行本工具。\n\n" +
+                            "如果此游戏来自家庭共享，可能因为共享账号正在玩游戏，\n" +
+                            "导致此游戏暂时无法访问。\n\n" +
                             "(" + e.Message + ")",
-                            "Error",
+                            "错误",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                     }
                     else if (string.IsNullOrEmpty(e.Message) == false)
                     {
                         MessageBox.Show(
-                            "Steam is not running. Please start Steam then run this tool again.\n\n" +
+                            "无法连接 Steam，请先启动并登录 Steam，再运行本工具。\n\n" +
                             "(" + e.Message + ")",
-                            "Error",
+                            "错误",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                     }
                     else
                     {
                         MessageBox.Show(
-                            "Steam is not running. Please start Steam then run this tool again.",
-                            "Error",
+                            "无法连接 Steam，请先启动并登录 Steam，再运行本工具。",
+                            "错误",
                             MessageBoxButtons.OK,
                             MessageBoxIcon.Error);
                     }
@@ -100,8 +103,8 @@ namespace SAM.Game
                 catch (DllNotFoundException)
                 {
                     MessageBox.Show(
-                        "You've caused an exceptional error!",
-                        "Error",
+                        "无法加载 Steam 客户端组件，请检查 Steam 是否已正确安装。",
+                        "错误",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Error);
                     return;

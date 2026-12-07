@@ -46,7 +46,7 @@ namespace SAM.API
         {
             if (string.IsNullOrEmpty(Steam.GetInstallPath()) == true)
             {
-                throw new ClientInitializeException(ClientInitializeFailure.GetInstallPath, "failed to get Steam install path");
+                throw new ClientInitializeException(ClientInitializeFailure.GetInstallPath, "无法获取 Steam 安装路径");
             }
 
             if (appId != 0)
@@ -56,31 +56,31 @@ namespace SAM.API
 
             if (Steam.Load() == false)
             {
-                throw new ClientInitializeException(ClientInitializeFailure.Load, "failed to load SteamClient");
+                throw new ClientInitializeException(ClientInitializeFailure.Load, "无法加载 Steam 客户端");
             }
 
             this.SteamClient = Steam.CreateInterface<Wrappers.SteamClient018>("SteamClient018");
             if (this.SteamClient == null)
             {
-                throw new ClientInitializeException(ClientInitializeFailure.CreateSteamClient, "failed to create ISteamClient018");
+                throw new ClientInitializeException(ClientInitializeFailure.CreateSteamClient, "无法创建 ISteamClient018 接口");
             }
 
             this._Pipe = this.SteamClient.CreateSteamPipe();
             if (this._Pipe == 0)
             {
-                throw new ClientInitializeException(ClientInitializeFailure.CreateSteamPipe, "failed to create pipe");
+                throw new ClientInitializeException(ClientInitializeFailure.CreateSteamPipe, "无法创建 Steam 通信管道");
             }
 
             this._User = this.SteamClient.ConnectToGlobalUser(this._Pipe);
             if (this._User == 0)
             {
-                throw new ClientInitializeException(ClientInitializeFailure.ConnectToGlobalUser, "failed to connect to global user");
+                throw new ClientInitializeException(ClientInitializeFailure.ConnectToGlobalUser, "无法连接当前 Steam 用户");
             }
 
             this.SteamUtils = this.SteamClient.GetSteamUtils004(this._Pipe);
             if (appId > 0 && this.SteamUtils.GetAppId() != (uint)appId)
             {
-                throw new ClientInitializeException(ClientInitializeFailure.AppIdMismatch, "appID mismatch");
+                throw new ClientInitializeException(ClientInitializeFailure.AppIdMismatch, "游戏 App ID 不匹配");
             }
 
             this.SteamUser = this.SteamClient.GetSteamUser012(this._User, this._Pipe);
