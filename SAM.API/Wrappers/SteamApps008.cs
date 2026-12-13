@@ -35,7 +35,7 @@ namespace SAM.API.Wrappers
 
         public bool IsSubscribedApp(uint gameId)
         {
-            return this.Call<bool, NativeIsSubscribedApp>(this.Functions.IsSubscribedApp, this.ObjectAddress, gameId);
+            return this.GetFunction<NativeIsSubscribedApp>(this.Functions.IsSubscribedApp)(this.ObjectAddress, gameId);
         }
         #endregion
 

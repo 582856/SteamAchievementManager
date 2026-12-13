@@ -56,4 +56,5 @@
   <ItemGroup>
     <ProjectReference Include="..\SAM.API\SAM.API.csproj" />
   </ItemGroup>
+  <Import Project="..\SAM.UI\WebShell.props" />
 </Project>

@@ -12,7 +12,7 @@ skip_commits:
 
 max_jobs: 1
 
-image: Visual Studio 2019
+image: Visual Studio 2022
 
 clone_folder: c:\projects\SAM
 
@@ -23,6 +23,9 @@ cache:
 
 install:
   - git submodule update --init --recursive
+  - ps: Install-Product node 22
+  - npm --prefix SAM.UI ci
+  - npm --prefix SAM.UI run build
 
 configuration:
   - Release
@@ -46,7 +49,7 @@ before_build:
 after_build:
   - set TZ=GMT
   - git log . > git-log.txt
-  - 7z a -r -tzip -mx=9 -x!*/LICENSE.txt SteamAchievementManager-%APPVEYOR_BUILD_VERSION%.zip ./LICENSE.txt ./git-log.txt ./upload/*.exe ./upload/*.dll
+  - 7z a -r -tzip -mx=9 -x!*/LICENSE.txt SteamAchievementManager-%APPVEYOR_BUILD_VERSION%.zip ./LICENSE.txt ./git-log.txt ./upload/*.exe ./upload/*.dll ./upload/*.config ./upload/ui ./upload/runtimes
 
 artifacts:
   - path: '*-*.zip'

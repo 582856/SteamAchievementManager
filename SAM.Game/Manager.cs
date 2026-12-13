@@ -52,7 +52,7 @@ namespace SAM.Game
 
         //private API.Callback<APITypes.UserStatsStored> UserStatsStoredCallback;
 
-        public Manager(long gameId, API.Client client)
+        public Manager(long gameId, API.Client client, bool embedded = false)
         {
             this.InitializeComponent();
 
@@ -103,7 +103,7 @@ namespace SAM.Game
 
             //this.UserStatsStoredCallback = new API.Callback(1102, new API.Callback.CallbackFunction(this.OnUserStatsStored));
 
-            this.RefreshStats();
+            if (!embedded) this._Web.Attach(this, this.RefreshStats, this.OnWebCommand);
         }
 
         private void AddAchievementIcon(Stats.AchievementInfo info, Image icon)
@@ -210,7 +210,7 @@ namespace SAM.Game
                     return false;
                 }
             }
-            catch (Exception e)
+            catch (Exception)
             {
                 return false;
             }
@@ -358,6 +358,7 @@ namespace SAM.Game
 
         private void OnUserStatsReceived(APITypes.UserStatsReceived param)
         {
+            if (this._Web.Ready && this._DataReady) return;
             if (param.Result != 1)
             {
                 this._GameStatusLabel.Text = $"读取统计数据失败：{TranslateError(param.Result)}";
@@ -405,11 +406,16 @@ namespace SAM.Game
             }
 
             this._GameStatusLabel.Text = $"已读取 {this._AchievementListView.Items.Count} 项成就和 {this._StatisticsDataGridView.Rows.Count} 项统计数据。";
+            if (this._Web.Ready) this.ShowGame();
             this.EnableInput();
         }
 
         private void RefreshStats()
         {
+            this._DataReady = false;
+            this._Web.Dirty = false;
+            this._Web.Post(new { type = "loading", page = "game", id = this._GameId,
+                name = this._SteamClient.SteamApps001.GetLocalizedAppName((uint)this._GameId) ?? this._GameId.ToString() });
             this._AchievementListView.Items.Clear();
             this._StatisticsDataGridView.Rows.Clear();
 
@@ -420,6 +426,9 @@ namespace SAM.Game
             var callHandle = this._SteamClient.SteamUserStats.RequestUserStats(steamId);
             if (callHandle == API.CallHandle.Invalid)
             {
+                this._GameStatusLabel.Text = "无法请求成就和统计数据。";
+                this.EnableInput();
+                if (this._Web.Ready) return;
                 MessageBox.Show(this, "操作失败。", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
@@ -519,7 +528,7 @@ namespace SAM.Game
 
                 info.ImageIndex = 0;
 
-                this.AddAchievementToIconQueue(info, false);
+                if (!this._Web.Ready) this.AddAchievementToIconQueue(info, false);
                 this._AchievementListView.Items.Add(item);
             }
 
@@ -698,6 +707,7 @@ namespace SAM.Game
 
         private void EnableInput()
         {
+            if (!this._DataReady) this._Web.Post(new { type = "error", message = this._GameStatusLabel.Text });
             this._ReloadButton.Enabled = true;
             this._StoreButton.Enabled = true;
         }
@@ -776,12 +786,9 @@ namespace SAM.Game
                 return;
             }
 
-            MessageBox.Show(
-                this,
-                $"已保存 {achievements} 项成就和 {stats} 项统计数据。",
-                "提示",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            string summary = $"已保存 {achievements} 项成就和 {stats} 项统计数据。";
+            if (this._Web.Ready) this._Web.Post(new { type = "saved", message = summary });
+            else MessageBox.Show(this, summary, "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
             this.RefreshStats();
         }
 

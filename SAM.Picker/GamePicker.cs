@@ -31,7 +31,6 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Windows.Forms;
-using System.Xml.XPath;
 using static SAM.Picker.InvariantShorthand;
 using APITypes = SAM.API.Types;
 
@@ -43,6 +42,10 @@ namespace SAM.Picker
 
         private readonly Dictionary<uint, GameInfo> _Games;
         private readonly List<GameInfo> _FilteredGames;
+        private readonly GameCatalog _Catalog = new(Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SteamAchievementManager", "Catalog"));
+        private readonly object _ScanLock = new();
+        private bool _Closing;
 
         private readonly object _LogoLock;
         private readonly HashSet<string> _LogosAttempting;
@@ -75,7 +78,14 @@ namespace SAM.Picker
             this._AppDataChangedCallback = client.CreateAndRegisterCallback<API.Callbacks.AppDataChanged>();
             this._AppDataChangedCallback.OnRun += this.OnAppDataChanged;
 
-            this.AddGames();
+            this._ListWorker.WorkerReportsProgress = true;
+            this._ListWorker.ProgressChanged += this.OnScanProgress;
+            this.FormClosed += (_, _) =>
+            {
+                lock (this._ScanLock) this._Closing = true;
+                this.StopGame();
+            };
+            this._Web.Attach(this, this.AddGames, this.OnWebCommand);
         }
 
         private void OnAppDataChanged(APITypes.AppDataChanged param)
@@ -92,6 +102,12 @@ namespace SAM.Picker
 
             game.OriginalName = this._SteamClient.SteamApps001.GetAppData(game.Id, "name");
             game.Name = this._SteamClient.SteamApps001.GetLocalizedAppName(game.Id);
+            if (this._Web.Ready)
+            {
+                game.ImageUrl = this.GetGameImageUrl(game.Id);
+                this._Web.Post(new { type = "updated", game = this.GameCard(game) });
+                return;
+            }
             if (this._ListWorker.IsBusy == false)
             {
                 this.RefreshGames();
@@ -103,40 +119,60 @@ namespace SAM.Picker
 
         private void DoDownloadList(object sender, DoWorkEventArgs e)
         {
-            this._PickerStatusLabel.Text = "正在下载游戏列表…";
-
-            byte[] bytes;
-            using (WebClient downloader = new())
+            var games = this._Catalog.Load();
+            var total = games.Count;
+            var batch = new List<GameInfo>();
+            var owned = new List<string>();
+            var timer = Stopwatch.StartNew();
+            int scanned = 0;
+            foreach (var pair in this._Catalog.Prioritize(games))
             {
-                bytes = downloader.DownloadData(new Uri("https://gib.me/sam/games.xml"));
-            }
-
-            List<KeyValuePair<uint, string>> pairs = new();
-            using (MemoryStream stream = new(bytes, false))
-            {
-                XPathDocument document = new(stream);
-                var navigator = document.CreateNavigator();
-                var nodes = navigator.Select("/games/game");
-                while (nodes.MoveNext() == true)
+                GameInfo game;
+                lock (this._ScanLock)
                 {
-                    string type = nodes.Current.GetAttribute("type", "");
-                    if (string.IsNullOrEmpty(type) == true)
-                    {
-                        type = "normal";
-                    }
-                    pairs.Add(new((uint)nodes.Current.ValueAsLong, type));
+                    if (this._Closing) return;
+                    game = this.ReadGame(pair.Key, pair.Value);
+                }
+                if (game != null)
+                {
+                    batch.Add(game);
+                    owned.Add(game.Id.ToString(CultureInfo.InvariantCulture));
+                }
+                scanned++;
+                if (scanned == total || timer.ElapsedMilliseconds >= 300 || (game != null && owned.Count == 1))
+                {
+                    this._ListWorker.ReportProgress(scanned * 100 / total, batch.ToArray());
+                    batch.Clear();
+                    timer.Restart();
                 }
             }
+            this._Catalog.SavePriority(owned);
+        }
 
-            this._PickerStatusLabel.Text = "正在检查已拥有的游戏…";
-            foreach (var kv in pairs)
+        private void OnScanProgress(object sender, ProgressChangedEventArgs e)
+        {
+            if (this.IsDisposed) return;
+            var batch = (GameInfo[])e.UserState;
+            foreach (var game in batch) this._Games[game.Id] = game;
+            if (this._Web.Ready)
             {
-                this.AddGame(kv.Key, kv.Value);
+                this._Web.Post(new { type = "batch", progress = e.ProgressPercentage, games = batch.Select(this.GameCard).ToArray() });
             }
+            else this._PickerStatusLabel.Text = $"正在核对游戏… {e.ProgressPercentage}%";
         }
 
         private void OnDownloadList(object sender, RunWorkerCompletedEventArgs e)
         {
+            if (this.IsDisposed) return;
+            if (this._Web.Ready)
+            {
+                this._Web.Post(new
+                {
+                    type = "libraryDone",
+                    message = e.Error == null && !e.Cancelled ? null : "游戏列表加载失败，请重试或使用 App ID 添加游戏。",
+                });
+                return;
+            }
             if (e.Error != null || e.Cancelled == true)
             {
                 this.AddDefaultGames();
@@ -347,13 +383,18 @@ namespace SAM.Picker
 
             foreach (var language in new[] { "schinese", "tchinese", "english" })
             {
-                candidate = this._SteamClient.SteamApps001.GetAppData(id, _($"small_capsule/{language}"));
+                candidate = this._SteamClient.SteamApps001.GetAppData(id, _($"header_image/{language}"));
+                if (string.IsNullOrEmpty(candidate) && (!this._Web.Ready || language != "english"))
+                {
+                    candidate = this._SteamClient.SteamApps001.GetAppData(id, _($"small_capsule/{language}"));
+                }
                 if (string.IsNullOrEmpty(candidate) == false)
                 {
                     return _($"https://shared.cloudflare.steamstatic.com/store_item_assets/steam/apps/{id}/{candidate}");
                 }
             }
 
+            if (this._Web.Ready) return null;
             candidate = this._SteamClient.SteamApps001.GetAppData(id, "logo");
             if (string.IsNullOrEmpty(candidate) == false)
             {
@@ -404,20 +445,25 @@ namespace SAM.Picker
                 return;
             }
 
-            if (this.OwnsGame(id) == false)
-            {
-                return;
-            }
+            var game = this.ReadGame(id, type);
+            if (game != null) this._Games.Add(id, game);
+        }
 
+        private GameInfo ReadGame(uint id, string type)
+        {
+            if (!this.OwnsGame(id)) return null;
             GameInfo info = new(id, type);
             info.OriginalName = this._SteamClient.SteamApps001.GetAppData(info.Id, "name");
             info.Name = this._SteamClient.SteamApps001.GetLocalizedAppName(info.Id);
-            this._Games.Add(id, info);
+            if (this._Web.Ready) info.ImageUrl = this.GetGameImageUrl(id);
+            return info;
         }
 
         private void AddGames()
         {
+            if (this._ListWorker.IsBusy) return;
             this._Games.Clear();
+            this._Web.Post(new { type = "loading", page = "library" });
             this._RefreshGamesButton.Enabled = false;
             this._ListWorker.RunWorkerAsync();
         }
@@ -429,6 +475,7 @@ namespace SAM.Picker
 
         private void OnTimer(object sender, EventArgs e)
         {
+            if (this._ListWorker.IsBusy) return;
             this._CallbackTimer.Enabled = false;
             this._SteamClient.RunCallbacks(false);
             this._CallbackTimer.Enabled = true;

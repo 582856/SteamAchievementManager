@@ -1,0 +1,348 @@
+:root {
+  font:
+    14px/1.5 'Segoe UI',
+    'Microsoft YaHei UI',
+    sans-serif;
+  color: #433c50;
+  background: #f4f5fa;
+  --primary: #8c57ff;
+  --gold: #f4a510;
+  --muted: #766f82;
+  --line: #e9e7ed;
+  --shadow: 0 2px 8px #3a354118, 0 1px 2px #3a354109;
+  --rail: 220px;
+  --gap: 24px;
+  --start: calc(var(--rail) + var(--gap));
+}
+* {
+  box-sizing: border-box;
+}
+body,
+h1,
+h2,
+p {
+  margin: 0;
+}
+body {
+  min-height: 100vh;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button,
+select {
+  cursor: pointer;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  border: 0;
+  background: none;
+  padding: 0;
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.46;
+}
+:focus-visible {
+  outline: 2px solid #398dfb;
+  outline-offset: 2px;
+}
+svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  stroke-width: 1.9;
+}
+::-webkit-scrollbar {
+  width: 7px;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 7px;
+  background: #adb8d2;
+}
+.bar,
+.row,
+.navbar-brand,
+.online,
+.toolbar,
+.toggle,
+.eyebrow,
+.actions,
+.edit-hint,
+.edit-hint label,
+.stamp,
+.warning,
+.toast,
+.heading,
+.card-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+.v-btn.v-btn--size-default {
+  letter-spacing: 0;
+  font-size: 14px;
+  border-radius: 7px;
+  box-shadow: 0 3px 8px #8c57ff40 !important;
+}
+.v-btn__content {
+  gap: 7px;
+}
+.v-card.card,
+.v-card.panel,
+.v-card.card-body,
+.mast,
+.panel,
+.card-body,
+.card,
+.standalone,
+.empty {
+  background: #fff;
+  border-radius: 9px;
+  box-shadow: var(--shadow) !important;
+}
+.sidenav {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: var(--rail);
+  padding-right: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  z-index: 2;
+}
+.navbar-brand {
+  padding: 22px 0 17px 23px;
+  gap: 12px;
+}
+.navbar-brand b {
+  font: 900 23px/1.1 'Segoe UI';
+  letter-spacing: 0.5px;
+}
+.navbar-brand p,
+.current-game p {
+  font-size: 12px;
+  color: var(--muted);
+}
+.brand-mark,
+.icon-shape {
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.brand-mark {
+  height: 40px;
+  width: 40px;
+  background: var(--primary);
+  color: white;
+  border-radius: 12px;
+  box-shadow: 0 5px 12px #8c57ff36;
+}
+.brand-mark svg,
+.card-body svg {
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.2;
+}
+.primary {
+  background: var(--primary);
+  color: white;
+}
+.tone-success {
+  background: #def5e5;
+  color: #2ca858;
+}
+.tone-orange {
+  background: #fff1d9;
+  color: #e19000;
+}
+.tone-primary {
+  background: #eee5ff;
+  color: var(--primary);
+}
+.horizontal {
+  border: 0;
+  background: linear-gradient(90deg, transparent, #d5dbea, transparent);
+  height: 1px;
+  flex: none;
+  margin: 0;
+}
+nav {
+  flex: 1;
+}
+.nav-label {
+  margin: 22px 0 10px 24px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #847e90;
+  letter-spacing: 1px;
+}
+nav hr.horizontal {
+  margin-top: 18px;
+}
+.nav-link {
+  justify-content: flex-start;
+  gap: 12px;
+  color: #554f61;
+  padding: 0 16px 0 24px;
+  width: 100%;
+  height: 42px;
+  margin-bottom: 5px;
+  border-radius: 0 24px 24px 0;
+}
+.nav-link svg {
+  width: 18px;
+  height: 18px;
+}
+.nav-link:hover,
+.icon:hover:enabled,
+.outline:hover:enabled,
+.sort:hover,
+.quiet:hover:enabled {
+  color: var(--primary);
+  background: #eee9fb;
+}
+.nav-link.active {
+  background: linear-gradient(98deg, #b18aff, #8c57ff);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 3px 9px #8c57ff47;
+}
+.toggle .active {
+  background: #eee5ff;
+  color: var(--primary);
+  font-weight: 650;
+}
+.nav-link small {
+  margin-left: auto;
+  font-size: 12px;
+}
+.online {
+  margin: 20px 0 16px 12px;
+  padding: 12px;
+  font-size: 12px;
+  color: #554f61;
+  background: transparent;
+  border-radius: 7px;
+  gap: 9px;
+}
+.online i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #11b387;
+  box-shadow: 0 0 0 4px #11b38718;
+}
+.online .preview {
+  background: var(--gold);
+  box-shadow: 0 0 0 4px #f4a51018;
+}
+main {
+  margin: 0 var(--gap) 0 var(--start);
+  padding: 16px 0 36px;
+}
+.mast {
+  height: 64px;
+  padding: 0 18px;
+  margin-bottom: 22px;
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  gap: 12px;
+}
+.heading {
+  gap: 16px;
+}
+.heading h1,
+.current-game b,
+.hero h1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.heading h1 {
+  font-size: 20px;
+}
+.heading span {
+  font-size: 13px;
+  opacity: 0.9;
+  white-space: nowrap;
+}
+.icon,
+.outline,
+.primary,
+.search,
+.select,
+.toggle,
+.quiet,
+.sort {
+  border-radius: 7px;
+  height: 38px;
+}
+.icon {
+  width: 38px;
+  flex: none;
+  color: var(--muted);
+}
+.outline,
+.primary,
+.quiet,
+.sort {
+  padding: 0 15px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.outline,
+.search,
+.select,
+.toggle,
+.sort {
+  background: white;
+  border: 1px solid #dcd8e3;
+  color: #645d70;
+}
+.primary:enabled {
+  box-shadow: 0 4px 10px #585be42e;
+}
+.primary:hover:enabled {
+  filter: brightness(1.08);
+}
+.glass {
+  background: #ffffff1a;
+  border: 1px solid #ffffff54;
+  backdrop-filter: blur(12px);
+  color: white;
+}
+.glass:hover:enabled {
+  background: #ffffff42;
+  color: white;
+}
+.gold {
+  color: var(--gold);
+  fill: currentColor;
+}
+
+.scan {
+  color: var(--primary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+html {
+  overflow-y: auto;
+}

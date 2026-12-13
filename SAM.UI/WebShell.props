@@ -1,0 +1,11 @@
+<Project>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <Reference Include="System.Web.Extensions" />
+    <Compile Include="..\SAM.UI\WebShell.cs" Link="WebShell.cs" />
+    <Content Include="..\SAM.UI\dist\**\*" Link="ui\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="RequireVueBuild" BeforeTargets="PrepareForBuild" Condition="!Exists('$(MSBuildThisFileDirectory)dist\index.html')">
+    <Error Text="请先执行 npm --prefix SAM.UI ci 和 npm --prefix SAM.UI run build。" />
+  </Target>
+</Project>

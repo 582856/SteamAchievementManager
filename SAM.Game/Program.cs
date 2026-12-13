@@ -62,6 +62,7 @@ namespace SAM.Game
                 return;
             }
 
+            bool embedded = args.Length == 2 && args[1] == "--embedded";
             using (API.Client client = new())
             {
                 try
@@ -70,6 +71,7 @@ namespace SAM.Game
                 }
                 catch (API.ClientInitializeException e)
                 {
+                    if (embedded) { Environment.ExitCode = 2; return; }
                     if (e.Failure == API.ClientInitializeFailure.ConnectToGlobalUser)
                     {
                         MessageBox.Show(
@@ -102,6 +104,7 @@ namespace SAM.Game
                 }
                 catch (DllNotFoundException)
                 {
+                    if (embedded) { Environment.ExitCode = 2; return; }
                     MessageBox.Show(
                         "无法加载 Steam 客户端组件，请检查 Steam 是否已正确安装。",
                         "错误",
@@ -112,7 +115,9 @@ namespace SAM.Game
 
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
-                Application.Run(new Manager(appId, client));
+                using var manager = new Manager(appId, client, embedded);
+                if (embedded) manager.RunEmbedded();
+                else Application.Run(manager);
             }
         }
     }

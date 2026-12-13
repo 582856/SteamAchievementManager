@@ -14,6 +14,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: SAM.UI/package-lock.json
+      - run: npm --prefix SAM.UI ci
+      - run: npm --prefix SAM.UI run build
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
@@ -31,7 +38,9 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path package | Out-Null
-          Copy-Item upload/*.exe, upload/*.dll, upload/*.config, LICENSE.txt, README.md package/
+          Copy-Item upload/SAM.*.exe, upload/*.dll, upload/*.config, LICENSE.txt, README.md package/
+          Copy-Item upload/ui, upload/runtimes package/ -Recurse
+          Get-Content SAM.UI/node_modules/vue/LICENSE, SAM.UI/node_modules/lucide-vue-next/LICENSE | Set-Content package/THIRD-PARTY-NOTICES.txt
       - uses: actions/upload-artifact@v4
         with:
           name: SteamAchievementManager-zh-CN

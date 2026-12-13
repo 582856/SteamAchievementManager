@@ -35,6 +35,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Net.Http" />
+    <EmbeddedResource Include="games.xml.gz" LogicalName="SAM.Picker.games.xml.gz" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="MyListView.cs">
@@ -56,4 +58,5 @@
   <ItemGroup>
     <ProjectReference Include="..\SAM.API\SAM.API.csproj" />
   </ItemGroup>
+  <Import Project="..\SAM.UI\WebShell.props" />
 </Project>
